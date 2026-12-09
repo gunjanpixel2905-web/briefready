@@ -1,0 +1,2503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BriefReady — Intelligent Project Brief Generation Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel for JSX compilation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              850: '#152036',
+              900: '#0F172A',
+              950: '#090D16',
+            },
+            brand: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              200: '#BFDBFE',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      color: #0F172A;
+      background-color: #F8FAFC;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Print / PDF Stylesheet for clean executive document download */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-brief-document,
+      #printable-brief-document * {
+        visibility: visible;
+      }
+      #printable-brief-document {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 20px;
+        box-shadow: none !important;
+        border: none !important;
+        background: white !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-100 selection:text-blue-900">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // INITIAL SEED DATA & CONSTANTS
+    // =========================================================================
+    const CATEGORIES = [
+      'Web Application',
+      'Mobile App',
+      'AI / Machine Learning',
+      'E-Commerce',
+      'SaaS Platform',
+      'Academic / Capstone',
+      'Internal Tool'
+    ];
+
+    const TIMELINES = [
+      '2 - 4 Weeks (MVP)',
+      '1 - 2 Months',
+      '3 - 4 Months',
+      '6+ Months',
+      'Flexible / Not Specified'
+    ];
+
+    const SAMPLE_PROJECTS = [
+      {
+        id: 'proj-seed-1',
+        createdAt: '2026-12-04T10:30:00Z',
+        updatedAt: '2026-12-05T14:15:00Z',
+        inputs: {
+          projectName: 'CampusConnect Event & Club Hub',
+          category: 'Web Application',
+          timeline: '1 - 2 Months',
+          projectDescription: 'A centralized web portal for university students to discover campus clubs, RSVP to workshops, and receive event reminders without relying on scattered social media groups.',
+          objectives: 'Increase student club participation by 40%, centralize event calendars across 50+ student organizations, and automate RSVP attendance tracking.',
+          targetAudience: 'Undergraduate and graduate university students, club presidents, and campus student affairs coordinators.',
+          requiredFeatures: 'Student SSO login, searchable club directory, event calendar with RSVP system, automated email reminders, and club admin dashboard.',
+          functionalRequirements: 'Users must authenticate with university email addresses; club admins can create, edit, and cancel events; students can filter events by category and date.',
+          nonFunctionalRequirements: 'Page load times under 1.5 seconds on mobile networks, WCAG 2.1 AA accessibility compliance, and support for 5,000 concurrent students during orientation week.',
+          techStack: 'React, Tailwind CSS, Python FastAPI, PostgreSQL',
+          additionalInfo: 'Must include QR code ticket generation for check-in at physical auditorium venues.'
+        },
+        brief: {
+          projectOverview: 'CampusConnect Event & Club Hub is a centralized web portal designed to unify student club discovery, event scheduling, and RSVP management across university campuses, eliminating reliance on fragmented social media channels.',
+          problemStatement: 'University students currently struggle to discover campus clubs and keep track of workshops because announcements are scattered across disparate social media groups, leading to low engagement and manual attendance tracking headaches for organizers.',
+          projectObjectives: '• Increase student club participation by 40%.\n• Centralize event calendars across 50+ student organizations.\n• Automate RSVP registration and physical venue attendance tracking.',
+          targetAudience: 'Undergraduate and graduate university students, student club presidents/organizers, and campus student affairs coordinators.',
+          projectScope: 'In-Scope: Student authentication, searchable club directory, interactive event calendar, RSVP engine, QR ticket check-in, and club admin management dashboard.\nTimeline Target: 1 - 2 Months.',
+          functionalRequirements: '• Authenticate students and organizers using verified university email addresses.\n• Allow club administrators to create, publish, edit, and cancel campus events.\n• Enable students to search clubs and filter upcoming events by category and date.\n• Generate unique QR code tickets upon RSVP for physical venue check-in.',
+          nonFunctionalRequirements: '• Performance: Page load times under 1.5 seconds on mobile networks.\n• Scalability: Support up to 5,000 concurrent active users during campus orientation week.\n• Accessibility: Full compliance with WCAG 2.1 AA standards.',
+          mainFeatures: '• University SSO / Email Authentication\n• Searchable Campus Club Directory\n• Interactive Event Calendar & RSVP System\n• Automated Email Event Reminders\n• QR Code Check-in & Club Admin Analytics Dashboard',
+          suggestedTechStack: 'Frontend: React with Tailwind CSS\nBackend: Python FastAPI\nDatabase: PostgreSQL\nAdditional Integrations: QR Generation Library & Transactional Email Service',
+          expectedOutcomes: 'A unified, reliable campus engagement platform that streamlines event discovery for students, reduces administrative overhead for club leaders, and provides accurate attendance metrics.'
+        }
+      },
+      {
+        id: 'proj-seed-2',
+        createdAt: '2026-12-08T09:00:00Z',
+        updatedAt: '2026-12-08T09:00:00Z',
+        inputs: {
+          projectName: 'FreshRoast Direct Subscription Portal',
+          category: 'E-Commerce',
+          timeline: '2 - 4 Weeks (MVP)',
+          projectDescription: 'An online subscription storefront allowing specialty coffee lovers to customize roast profiles, grind sizes, and recurring delivery schedules.',
+          objectives: 'Launch an MVP direct-to-consumer subscription checkout and reach 250 recurring subscribers in Q1.',
+          targetAudience: 'Home coffee enthusiasts aged 24–45 seeking freshly roasted specialty beans.',
+          requiredFeatures: 'Flavor quiz onboarding, subscription frequency selector, customer pause/skip portal, and Stripe billing integration.',
+          functionalRequirements: '',
+          nonFunctionalRequirements: '',
+          techStack: '',
+          additionalInfo: ''
+        },
+        brief: {
+          projectOverview: 'FreshRoast Direct Subscription Portal is an e-commerce subscription storefront enabling specialty coffee consumers to tailor roast profiles, grind preferences, and recurring delivery cadences online.',
+          problemStatement: 'Specialty coffee buyers want freshly roasted beans tailored to their brewing equipment on a predictable schedule without manually reordering every two weeks.',
+          projectObjectives: '• Launch a functional MVP direct-to-consumer subscription storefront.\n• Acquire 250 recurring monthly subscribers within Q1.',
+          targetAudience: 'Home coffee enthusiasts aged 24–45 seeking freshly roasted specialty beans.',
+          projectScope: 'In-Scope: Guided flavor quiz onboarding, customizable roast/grind selection, recurring delivery scheduling, subscriber self-service portal, and Stripe payment processing.\nTimeline Target: 2 - 4 Weeks (MVP).',
+          functionalRequirements: 'Not Provided',
+          nonFunctionalRequirements: 'Not Provided',
+          mainFeatures: '• Interactive Flavor & Brew Method Onboarding Quiz\n• Custom Subscription Frequency & Grind Selector\n• Subscriber Self-Service Portal (Pause, Skip, or Modify Orders)\n• Recurring Billing Integration via Stripe',
+          suggestedTechStack: 'Not Provided',
+          expectedOutcomes: 'A streamlined MVP e-commerce subscription experience that converts one-time visitors into recurring subscribers and automates fulfillment scheduling.'
+        }
+      }
+    ];
+
+    // =========================================================================
+    // SVG ICONS (Inline Crisp UI Icons)
+    // =========================================================================
+    const BrandLogo = ({ darkText = true }) => (
+      <div className="flex items-center gap-2.5 select-none">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-navy-900 flex items-center justify-center shadow-sm shadow-blue-600/20">
+          <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <path d="m9 15 2 2 4-4" />
+          </svg>
+        </div>
+        <span className={`font-display font-extrabold text-xl tracking-tight ${darkText ? 'text-navy-900' : 'text-white'}`}>
+          Brief<span className="text-blue-600">Ready</span>
+        </span>
+      </div>
+    );
+
+    const Icons = {
+      Dashboard: () => (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      ),
+      PlusCircle: () => (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v8M8 12h8" strokeLinecap="round" />
+        </svg>
+      ),
+      Folder: () => (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+        </svg>
+      ),
+      User: () => (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" strokeLinecap="round" />
+        </svg>
+      ),
+      Logout: () => (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+      Sparkles: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+      Eye: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      ),
+      EyeOff: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" strokeLinecap="round" />
+          <line x1="1" y1="1" x2="23" y2="23" strokeLinecap="round" />
+        </svg>
+      ),
+      Check: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
+          <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+      Edit: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" strokeLinecap="round" />
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" strokeLinecap="round" />
+        </svg>
+      ),
+      Copy: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <rect x="9" y="9" width="13" height="13" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      ),
+      Download: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+      Refresh: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <polyline points="23 4 23 10 17 10" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+      Trash: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <polyline points="3 6 5 6 21 6" strokeLinecap="round" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2" strokeLinecap="round" />
+        </svg>
+      ),
+      Search: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" strokeLinecap="round" />
+        </svg>
+      ),
+      ArrowRight: () => (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <line x1="5" y1="12" x2="19" y2="12" strokeLinecap="round" />
+          <polyline points="12 5 19 12 12 19" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ),
+      Menu: () => (
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <line x1="3" y1="6" x2="21" y2="6" strokeLinecap="round" />
+          <line x1="3" y1="12" x2="21" y2="12" strokeLinecap="round" />
+          <line x1="3" y1="18" x2="21" y2="18" strokeLinecap="round" />
+        </svg>
+      ),
+      Close: () => (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18" strokeLinecap="round" />
+          <line x1="6" y1="6" x2="18" y2="18" strokeLinecap="round" />
+        </svg>
+      )
+    };
+
+    // =========================================================================
+    // DEMO AI BRIEF SYNTHESIS ENGINE (STRICTLY HONORS "Not Provided" GUARDRAIL)
+    // =========================================================================
+    function generateStructuredBriefFromInputs(inputs) {
+      const clean = (val) => (val && val.trim().length > 0 ? val.trim() : null);
+
+      const name = clean(inputs.projectName) || 'Untitled Project';
+      const category = clean(inputs.category);
+      const timeline = clean(inputs.timeline);
+      const desc = clean(inputs.projectDescription);
+      const objectives = clean(inputs.objectives);
+      const audience = clean(inputs.targetAudience);
+      const features = clean(inputs.requiredFeatures);
+      const funcReq = clean(inputs.functionalRequirements);
+      const nonFuncReq = clean(inputs.nonFunctionalRequirements);
+      const techStack = clean(inputs.techStack);
+      const addInfo = clean(inputs.additionalInfo);
+
+      const formatBullets = (text) => {
+        if (!text) return 'Not Provided';
+        const lines = text
+          .split(/\n|;/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+        if (lines.length <= 1) return text;
+        return lines.map((l) => (l.startsWith('•') || l.startsWith('-') ? l : `• ${l}`)).join('\n');
+      };
+
+      // 1. Project Overview
+      const projectOverview = desc
+        ? `${name}${category ? ` (${category})` : ''} — ${desc}${addInfo ? `\n\nAdditional Context: ${addInfo}` : ''}`
+        : 'Not Provided';
+
+      // 2. Problem Statement (Derived strictly from description/objectives without fabricating facts)
+      const problemStatement = desc
+        ? `Organizations and users within the ${category || 'target'} domain require a structured solution to address the core workflow described in ${name}: ${desc}`
+        : 'Not Provided';
+
+      // 3. Project Objectives
+      const projectObjectives = formatBullets(objectives);
+
+      // 4. Target Audience
+      const targetAudience = audience || 'Not Provided';
+
+      // 5. Project Scope
+      let scopeParts = [];
+      if (features) scopeParts.push(`Core Deliverables: ${features}`);
+      if (timeline && timeline !== 'Flexible / Not Specified') scopeParts.push(`Expected Delivery Timeline: ${timeline}`);
+      if (addInfo) scopeParts.push(`Additional Constraints / Notes: ${addInfo}`);
+      const projectScope = scopeParts.length > 0 ? scopeParts.join('\n') : 'Not Provided';
+
+      // 6. Functional Requirements
+      const functionalRequirements = formatBullets(funcReq);
+
+      // 7. Non-Functional Requirements
+      const nonFunctionalRequirements = formatBullets(nonFuncReq);
+
+      // 8. Main Features
+      const mainFeatures = formatBullets(features);
+
+      // 9. Suggested Technology Stack (Strictly uses user-supplied stack or marks Not Provided)
+      const suggestedTechStack = techStack || 'Not Provided';
+
+      // 10. Expected Outcomes
+      const expectedOutcomes =
+        objectives || desc
+          ? `Successful delivery of ${name}${timeline && timeline !== 'Flexible / Not Specified' ? ` within the ${timeline} schedule` : ''}, fulfilling the stated requirements${objectives ? ' and achieving the defined project objectives' : ''}.`
+          : 'Not Provided';
+
+      return {
+        projectOverview,
+        problemStatement,
+        projectObjectives,
+        targetAudience,
+        projectScope,
+        functionalRequirements,
+        nonFunctionalRequirements,
+        mainFeatures,
+        suggestedTechStack,
+        expectedOutcomes
+      };
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATION COMPONENT
+    // =========================================================================
+    function Toast({ toast, onDismiss }) {
+      if (!toast) return null;
+      const styles = {
+        success: 'bg-navy-900 text-white border-blue-500/40',
+        error: 'bg-red-600 text-white border-red-400',
+        info: 'bg-blue-600 text-white border-blue-400'
+      };
+      return (
+        <div className="fixed bottom-5 right-5 z-50 animate-fade-in no-print">
+          <div className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border ${styles[toast.type] || styles.success}`}>
+            <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+              <Icons.Check />
+            </span>
+            <p className="text-sm font-medium pr-2">{toast.message}</p>
+            <button onClick={onDismiss} className="text-white/70 hover:text-white p-1">
+              <Icons.Close />
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // AUTH MODAL (LOGIN & SIGN UP)
+    // =========================================================================
+    function AuthModal({ mode, onClose, onSwitchMode, onAuthSuccess }) {
+      const [name, setName] = useState('');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [confirmPassword, setConfirmPassword] = useState('');
+      const [showPassword, setShowPassword] = useState(false);
+      const [showConfirm, setShowConfirm] = useState(false);
+      const [errors, setErrors] = useState({});
+      const [authError, setAuthError] = useState('');
+
+      useEffect(() => {
+        setErrors({});
+        setAuthError('');
+      }, [mode]);
+
+      const validate = () => {
+        const nextErrors = {};
+        if (mode === 'signup' && name.trim().length < 2) {
+          nextErrors.name = 'Please enter your full name (at least 2 characters).';
+        }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email.trim())) {
+          nextErrors.email = 'Please enter a valid email address.';
+        }
+        if (password.length < 6) {
+          nextErrors.password = 'Password must be at least 6 characters long.';
+        }
+        if (mode === 'signup' && password !== confirmPassword) {
+          nextErrors.confirmPassword = 'Passwords do not match.';
+        }
+        setErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        setAuthError('');
+        if (!validate()) return;
+
+        const storedUsers = JSON.parse(localStorage.getItem('briefready_users') || '[]');
+
+        if (mode === 'signup') {
+          const exists = storedUsers.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+          if (exists) {
+            setAuthError('An account with this email already exists. Please log in.');
+            return;
+          }
+          const newUser = {
+            id: 'user-' + Date.now(),
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            password,
+            role: 'Product Builder',
+            organization: 'Independent Workspace',
+            joinedAt: new Date().toISOString()
+          };
+          localStorage.setItem('briefready_users', JSON.stringify([...storedUsers, newUser]));
+          onAuthSuccess(newUser);
+        } else {
+          // Allow demo credentials or stored users
+          if (email.trim().toLowerCase() === 'demo@briefready.io' && password === 'demo123') {
+            onAuthSuccess({
+              id: 'user-demo',
+              name: 'Alex Rivera',
+              email: 'demo@briefready.io',
+              role: 'Lead Product Consultant',
+              organization: 'Northstar Studio',
+              joinedAt: '2026-11-15T08:00:00Z'
+            });
+            return;
+          }
+          const matched = storedUsers.find(
+            (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
+          );
+          if (!matched) {
+            setAuthError('Invalid email or password. Try creating an account or use the Demo Account button below.');
+            return;
+          }
+          onAuthSuccess(matched);
+        }
+      };
+
+      const handleDemoLogin = () => {
+        onAuthSuccess({
+          id: 'user-demo',
+          name: 'Alex Rivera',
+          email: 'demo@briefready.io',
+          role: 'Lead Product Consultant',
+          organization: 'Northstar Studio',
+          joinedAt: '2026-11-15T08:00:00Z'
+        });
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 pt-6 pb-4 flex items-center justify-between border-b border-slate-100">
+              <BrandLogo />
+              <button
+                onClick={onClose}
+                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition"
+                aria-label="Close modal"
+              >
+                <Icons.Close />
+              </button>
+            </div>
+
+            <div className="p-6">
+              <h2 className="text-2xl font-bold text-navy-900">
+                {mode === 'login' ? 'Welcome back' : 'Create your BriefReady account'}
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                {mode === 'login'
+                  ? 'Log in to access your saved project briefs and workspace.'
+                  : 'Start turning raw project ideas into structured, client-ready briefs.'}
+              </p>
+
+              {authError && (
+                <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                  {authError}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+                {mode === 'signup' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g., Jordan Taylor"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 transition ${
+                        errors.name ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                      }`}
+                    />
+                    {errors.name && <p className="text-xs text-red-600 mt-1">{errors.name}</p>}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 transition ${
+                      errors.email ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                    }`}
+                  />
+                  {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      className={`w-full px-3.5 py-2.5 pr-10 rounded-xl border text-sm focus:outline-none focus:ring-2 transition ${
+                        errors.password ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <Icons.EyeOff /> : <Icons.Eye />}
+                    </button>
+                  </div>
+                  {errors.password && <p className="text-xs text-red-600 mt-1">{errors.password}</p>}
+                </div>
+
+                {mode === 'signup' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showConfirm ? 'text' : 'password'}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Re-enter password"
+                        className={`w-full px-3.5 py-2.5 pr-10 rounded-xl border text-sm focus:outline-none focus:ring-2 transition ${
+                          errors.confirmPassword ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirm(!showConfirm)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                        aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
+                      >
+                        {showConfirm ? <Icons.EyeOff /> : <Icons.Eye />}
+                      </button>
+                    </div>
+                    {errors.confirmPassword && <p className="text-xs text-red-600 mt-1">{errors.confirmPassword}</p>}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm shadow-blue-600/20 transition cursor-pointer"
+                >
+                  {mode === 'login' ? 'Log In to Workspace' : 'Create Free Account'}
+                </button>
+              </form>
+
+              <div className="mt-4 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={handleDemoLogin}
+                  className="w-full py-2.5 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs border border-blue-200 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Icons.Sparkles />
+                  <span>Continue with Demo Account (Instant Access)</span>
+                </button>
+              </div>
+
+              <p className="text-center text-xs text-slate-500 mt-4">
+                {mode === 'login' ? (
+                  <>
+                    Don&apos;t have an account?{' '}
+                    <button onClick={() => onSwitchMode('signup')} className="text-blue-600 font-semibold hover:underline">
+                      Sign up
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{' '}
+                    <button onClick={() => onSwitchMode('login')} className="text-blue-600 font-semibold hover:underline">
+                      Log in
+                    </button>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // LANDING PAGE VIEW
+    // =========================================================================
+    function LandingPage({ onOpenAuth }) {
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+      return (
+        <div className="min-h-screen bg-white text-navy-900">
+          {/* Top Navigation Bar */}
+          <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+              <a href="#top" className="focus:outline-none">
+                <BrandLogo />
+              </a>
+
+              {/* Desktop Navigation Links */}
+              <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+                <a href="#overview" className="hover:text-blue-600 transition">Overview</a>
+                <a href="#benefits" className="hover:text-blue-600 transition">Benefits</a>
+                <a href="#features" className="hover:text-blue-600 transition">Features</a>
+                <a href="#how-it-works" className="hover:text-blue-600 transition">How It Works</a>
+              </nav>
+
+              {/* Auth CTA Buttons */}
+              <div className="hidden md:flex items-center gap-3">
+                <button
+                  onClick={() => onOpenAuth('login')}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold text-navy-900 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  Log In
+                </button>
+                <button
+                  onClick={() => onOpenAuth('signup')}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm shadow-blue-600/20 transition cursor-pointer"
+                >
+                  Get Started
+                </button>
+              </div>
+
+              {/* Mobile Hamburger */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+                aria-label="Toggle Menu"
+              >
+                {mobileMenuOpen ? <Icons.Close /> : <Icons.Menu />}
+              </button>
+            </div>
+
+            {/* Mobile Dropdown */}
+            {mobileMenuOpen && (
+              <div className="md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-5 space-y-3">
+                <a href="#overview" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">Overview</a>
+                <a href="#benefits" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">Benefits</a>
+                <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">Features</a>
+                <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm font-medium text-slate-700">How It Works</a>
+                <div className="pt-2 flex flex-col gap-2">
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); onOpenAuth('login'); }}
+                    className="w-full py-2.5 rounded-xl text-sm font-semibold text-navy-900 border border-slate-300"
+                  >
+                    Log In
+                  </button>
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); onOpenAuth('signup'); }}
+                    className="w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600"
+                  >
+                    Get Started Free
+                  </button>
+                </div>
+              </div>
+            )}
+          </header>
+
+          {/* Hero Section */}
+          <section id="top" className="relative overflow-hidden bg-gradient-to-b from-blue-50/80 via-white to-white pt-14 pb-20 lg:pt-20 lg:pb-28">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="grid lg:grid-cols-12 gap-12 items-center">
+                {/* Hero Left Copy */}
+                <div className="lg:col-span-6 space-y-6">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 border border-blue-200 text-blue-700 text-xs font-semibold">
+                    <Icons.Sparkles />
+                    <span>AI-Powered Requirement Structuring Platform</span>
+                  </div>
+
+                  <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-navy-900 leading-[1.12] tracking-tight">
+                    Turn messy project ideas into <span className="text-blue-600">clear, professional</span> briefs.
+                  </h1>
+
+                  <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
+                    Built for students, freelancers, developers, clients, and project teams. BriefReady converts unstructured notes into standardized 10-section project briefs—without inventing missing facts.
+                  </p>
+
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+                    <button
+                      onClick={() => onOpenAuth('signup')}
+                      className="px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm sm:text-base shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <span>Create Your First Brief</span>
+                      <Icons.ArrowRight />
+                    </button>
+                    <button
+                      onClick={() => onOpenAuth('login')}
+                      className="px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-navy-900 font-semibold text-sm sm:text-base border border-slate-300 flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <span>Explore Live Workspace</span>
+                    </button>
+                  </div>
+
+                  <div className="pt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                      Strict &ldquo;Not Provided&rdquo; Accuracy Guard
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                      Instant Executive PDF Export
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                      Editable Document Studio
+                    </span>
+                  </div>
+                </div>
+
+                {/* Hero Right Interactive Document Preview Card */}
+                <div className="lg:col-span-6">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xl shadow-navy-900/10 overflow-hidden">
+                    {/* Browser / Document Window Header */}
+                    <div className="bg-navy-900 px-5 py-3.5 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="w-3 h-3 rounded-full bg-red-400/80"></span>
+                        <span className="w-3 h-3 rounded-full bg-amber-400/80"></span>
+                        <span className="w-3 h-3 rounded-full bg-emerald-400/80"></span>
+                        <span className="ml-2 text-xs font-medium text-slate-300">Project_Brief_v1.pdf</span>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-[11px] font-semibold border border-blue-400/30">
+                        Structured Output
+                      </span>
+                    </div>
+
+                    {/* Preview Body */}
+                    <div className="p-6 space-y-4 bg-gradient-to-b from-slate-50/60 to-white">
+                      <div className="flex items-start justify-between border-b border-slate-200 pb-3.5">
+                        <div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">Web Application • 1 - 2 Months</span>
+                          <h3 className="text-lg font-bold text-navy-900 mt-0.5">CampusConnect Event &amp; Club Hub</h3>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-100">
+                          Ready for Dev
+                        </span>
+                      </div>
+
+                      <div className="grid sm:grid-cols-2 gap-3.5">
+                        <div className="p-3.5 rounded-xl bg-white border border-slate-200/80">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">01. Project Overview</div>
+                          <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+                            Centralized web portal unifying university club discovery, event calendars, and automated QR check-in.
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-xl bg-white border border-slate-200/80">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">03. Project Objectives</div>
+                          <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+                            Increase club participation by 40% and centralize schedules across 50+ student organizations.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-100">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-800">07. Non-Functional Requirements</span>
+                          <span className="text-[11px] font-medium text-blue-600">Verified Input</span>
+                        </div>
+                        <p className="text-xs text-slate-700 mt-1">
+                          Sub-1.5s mobile load time, WCAG 2.1 AA compliance, and 5,000 concurrent orientation users.
+                        </p>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-slate-100/80 border border-slate-200 flex items-center justify-between">
+                        <span className="text-xs font-medium text-slate-600">Unspecified Budget / Legacy APIs:</span>
+                        <span className="px-2 py-0.5 rounded bg-white text-slate-600 font-mono text-xs border border-slate-200">
+                          Not Provided
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Project Overview Section */}
+          <section id="overview" className="py-16 bg-white border-t border-slate-100">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="max-w-3xl mx-auto text-center">
+                <span className="text-xs font-bold uppercase tracking-widest text-blue-600">Project Overview</span>
+                <h2 className="text-3xl font-extrabold text-navy-900 mt-2">
+                  Alignment before a single line of code is written
+                </h2>
+                <p className="text-slate-600 mt-4 leading-relaxed">
+                  Misunderstood requirements are the leading cause of delayed student capstones, freelance revisions, and stalled software builds. BriefReady bridges the communication gap between stakeholders and builders by transforming rough notes into a crystal-clear, 10-point specification document.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Application Benefits Section */}
+          <section id="benefits" className="py-16 bg-slate-50 border-y border-slate-200/70">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center max-w-2xl mx-auto mb-12">
+                <span className="text-xs font-bold uppercase tracking-widest text-blue-600">Who Benefits</span>
+                <h2 className="text-3xl font-extrabold text-navy-900 mt-2">Designed for every builder &amp; stakeholder</h2>
+              </div>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[
+                  {
+                    role: 'Students & Capstones',
+                    desc: 'Translate rough thesis or hackathon ideas into structured academic proposals with clear objectives and functional specs.'
+                  },
+                  {
+                    role: 'Freelancers & Agencies',
+                    desc: 'Turn scattered client discovery call notes into formal, sign-off-ready project briefs in minutes.'
+                  },
+                  {
+                    role: 'Developers & Engineers',
+                    desc: 'Receive organized functional, non-functional, and tech stack requirements before setting up repositories.'
+                  },
+                  {
+                    role: 'Clients & Project Teams',
+                    desc: 'Communicate product vision clearly without needing deep technical writing experience.'
+                  }
+                ].map((item, idx) => (
+                  <div key={idx} className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 font-bold flex items-center justify-center mb-4">
+                      0{idx + 1}
+                    </div>
+                    <h3 className="text-lg font-bold text-navy-900">{item.role}</h3>
+                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Features Section */}
+          <section id="features" className="py-20 bg-white">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center max-w-2xl mx-auto mb-14">
+                <span className="text-xs font-bold uppercase tracking-widest text-blue-600">Core Capabilities</span>
+                <h2 className="text-3xl font-extrabold text-navy-900 mt-2">Everything required for rock-solid briefs</h2>
+              </div>
+
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
+                {[
+                  {
+                    title: '10-Section Executive Structure',
+                    desc: 'Automatically organizes inputs into Overview, Problem Statement, Objectives, Audience, Scope, Functional & Non-Functional Requirements, Features, Tech Stack, and Outcomes.'
+                  },
+                  {
+                    title: 'Zero-Fabrication Guardrail',
+                    desc: 'Unlike generic chatbots that guess missing details, BriefReady strictly marks unspecified fields as "Not Provided" so assumptions never creep into your specs.'
+                  },
+                  {
+                    title: 'Inline Document Studio',
+                    desc: 'Review your generated brief in a clean document layout, refine any section inline, regenerate when requirements evolve, or copy formatted text with one click.'
+                  },
+                  {
+                    title: 'One-Click PDF Export',
+                    desc: 'Generate clean, print-optimized PDF project briefs ready to attach to client proposals, university submissions, or team kickoff threads.'
+                  },
+                  {
+                    title: 'Centralized Project Repository',
+                    desc: 'Save every project brief to your personal workspace, filter by project category, search by keyword, and reopen or update specs anytime.'
+                  },
+                  {
+                    title: 'Guided Requirement Intake',
+                    desc: 'Structured input forms prompt you for timelines, target audiences, and technical constraints so nothing critical gets overlooked.'
+                  }
+                ].map((feat, i) => (
+                  <div key={i} className="p-6 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:border-blue-300 transition">
+                    <div className="w-9 h-9 rounded-lg bg-navy-900 text-white flex items-center justify-center mb-4">
+                      <Icons.Check />
+                    </div>
+                    <h3 className="text-lg font-bold text-navy-900">{feat.title}</h3>
+                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">{feat.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* How It Works Section */}
+          <section id="how-it-works" className="py-20 bg-navy-900 text-white">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center max-w-2xl mx-auto mb-14">
+                <span className="text-xs font-bold uppercase tracking-widest text-blue-400">How It Works</span>
+                <h2 className="text-3xl font-extrabold mt-2">From rough idea to PDF brief in three steps</h2>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-8">
+                {[
+                  {
+                    step: 'Step 01',
+                    title: 'Enter Raw Requirements',
+                    desc: 'Fill in your project title, category, description, and any known features, timelines, or stack preferences. Leave unknown fields blank.'
+                  },
+                  {
+                    step: 'Step 02',
+                    title: 'Generate Structured Brief',
+                    desc: 'BriefReady synthesizes your inputs into a standardized 10-section brief while cleanly labeling any omitted information as "Not Provided".'
+                  },
+                  {
+                    step: 'Step 03',
+                    title: 'Edit, Save & Export PDF',
+                    desc: 'Fine-tune sections directly in the document editor, save to My Projects for future revisions, or export as a polished PDF.'
+                  }
+                ].map((s, idx) => (
+                  <div key={idx} className="p-7 rounded-2xl bg-navy-850 border border-slate-800">
+                    <span className="inline-block px-3 py-1 rounded-full bg-blue-600/20 text-blue-400 text-xs font-bold border border-blue-500/30">
+                      {s.step}
+                    </span>
+                    <h3 className="text-xl font-bold mt-4">{s.title}</h3>
+                    <p className="text-sm text-slate-300 mt-2.5 leading-relaxed">{s.desc}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-14 text-center">
+                <button
+                  onClick={() => onOpenAuth('signup')}
+                  className="px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm sm:text-base shadow-lg shadow-blue-600/30 transition cursor-pointer"
+                >
+                  Start Building Your Brief Now
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Footer */}
+          <footer className="bg-navy-950 text-slate-400 py-10 border-t border-slate-900">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <BrandLogo darkText={false} />
+              <p className="text-xs text-slate-500">
+                © {new Date().getFullYear()} BriefReady. Intelligent Project Brief Generation Platform.
+              </p>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // DASHBOARD OVERVIEW VIEW
+    // =========================================================================
+    function DashboardView({ user, projects, onNavigate, onOpenProject }) {
+      const stats = useMemo(() => {
+        const total = projects.length;
+        const now = new Date();
+        const thisMonth = projects.filter((p) => {
+          const d = new Date(p.createdAt);
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        }).length;
+        const uniqueCategories = new Set(projects.map((p) => p.inputs.category).filter(Boolean)).size;
+
+        // Calculate average completeness across the 10 brief sections (non-'Not Provided')
+        let totalSections = 0;
+        let populatedSections = 0;
+        projects.forEach((p) => {
+          const vals = Object.values(p.brief || {});
+          totalSections += vals.length;
+          populatedSections += vals.filter((v) => v && v.trim() !== 'Not Provided').length;
+        });
+        const avgCompletion = totalSections > 0 ? Math.round((populatedSections / totalSections) * 100) : 0;
+
+        return { total, thisMonth, uniqueCategories, avgCompletion };
+      }, [projects]);
+
+      const recentProjects = useMemo(() => {
+        return [...projects]
+          .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+          .slice(0, 4);
+      }, [projects]);
+
+      return (
+        <div className="space-y-8 animate-fade-in">
+          {/* Welcome Banner */}
+          <div className="bg-gradient-to-r from-navy-900 via-navy-850 to-blue-900 rounded-2xl p-6 sm:p-8 text-white shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-200 text-xs font-semibold">
+                <Icons.Sparkles />
+                <span>Workspace Active</span>
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold mt-3">
+                Welcome back, {user.name.split(' ')[0]}!
+              </h1>
+              <p className="text-sm sm:text-base text-slate-300 mt-1.5 max-w-2xl">
+                Ready to structure your next software build, client proposal, or academic capstone? Start a new brief or refine an existing specification.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <button
+                onClick={() => onNavigate('create')}
+                className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-md transition flex items-center gap-2 cursor-pointer"
+              >
+                <Icons.PlusCircle />
+                <span>Create New Brief</span>
+              </button>
+              <button
+                onClick={() => onNavigate('projects')}
+                className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm transition cursor-pointer"
+              >
+                Browse My Projects
+              </button>
+            </div>
+          </div>
+
+          {/* Statistics Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            {[
+              { label: 'Total Project Briefs', value: stats.total, sub: 'Saved in your workspace', accent: 'text-blue-600 bg-blue-50' },
+              { label: 'Created This Month', value: stats.thisMonth, sub: 'Active current cycle', accent: 'text-navy-900 bg-slate-100' },
+              { label: 'Categories Covered', value: stats.uniqueCategories, sub: `Out of ${CATEGORIES.length} domains`, accent: 'text-blue-600 bg-blue-50' },
+              { label: 'Avg. Spec Completeness', value: `${stats.avgCompletion}%`, sub: 'Populated brief sections', accent: 'text-emerald-700 bg-emerald-50' }
+            ].map((card, i) => (
+              <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{card.label}</span>
+                  <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${card.accent}`}>Live</span>
+                </div>
+                <div className="text-3xl font-extrabold text-navy-900 mt-3">{card.value}</div>
+                <p className="text-xs text-slate-500 mt-1">{card.sub}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Quick Actions & Recent Briefs */}
+          <div className="grid lg:grid-cols-12 gap-6">
+            {/* Quick Actions */}
+            <div className="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4">
+              <h2 className="text-lg font-bold text-navy-900">Quick Actions</h2>
+              <p className="text-xs text-slate-500">Jump directly into common specification workflows.</p>
+
+              <div className="space-y-3 pt-1">
+                <button
+                  onClick={() => onNavigate('create')}
+                  className="w-full p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-50 text-left transition flex items-center justify-between group cursor-pointer"
+                >
+                  <div>
+                    <div className="text-sm font-bold text-navy-900 group-hover:text-blue-700">New Project Brief</div>
+                    <div className="text-xs text-slate-600 mt-0.5">Convert raw ideas into a 10-point brief</div>
+                  </div>
+                  <span className="text-blue-600">
+                    <Icons.ArrowRight />
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => onNavigate('projects')}
+                  className="w-full p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-left transition flex items-center justify-between cursor-pointer"
+                >
+                  <div>
+                    <div className="text-sm font-bold text-navy-900">Manage Saved Briefs</div>
+                    <div className="text-xs text-slate-600 mt-0.5">Search, edit, or export existing PDFs</div>
+                  </div>
+                  <span className="text-slate-400">
+                    <Icons.ArrowRight />
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => onNavigate('profile')}
+                  className="w-full p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-left transition flex items-center justify-between cursor-pointer"
+                >
+                  <div>
+                    <div className="text-sm font-bold text-navy-900">Account &amp; Profile</div>
+                    <div className="text-xs text-slate-600 mt-0.5">Update role, organization, or password</div>
+                  </div>
+                  <span className="text-slate-400">
+                    <Icons.ArrowRight />
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Recently Created Briefs */}
+            <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-navy-900">Recently Created Briefs</h2>
+                  <p className="text-xs text-slate-500">Click any brief to inspect, edit, or download as PDF.</p>
+                </div>
+                {projects.length > 0 && (
+                  <button
+                    onClick={() => onNavigate('projects')}
+                    className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    View All ({projects.length})
+                  </button>
+                )}
+              </div>
+
+              {recentProjects.length === 0 ? (
+                <div className="py-12 text-center border-2 border-dashed border-slate-200 rounded-xl">
+                  <p className="text-sm font-semibold text-navy-900">No project briefs yet</p>
+                  <p className="text-xs text-slate-500 mt-1">Create your first structured brief to see it appear here.</p>
+                  <button
+                    onClick={() => onNavigate('create')}
+                    className="mt-4 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer"
+                  >
+                    Create First Brief
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {recentProjects.map((proj) => (
+                    <div
+                      key={proj.id}
+                      onClick={() => onOpenProject(proj)}
+                      className="py-3.5 px-3 -mx-3 rounded-xl hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm font-bold text-navy-900 truncate">{proj.inputs.projectName}</h3>
+                          <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold border border-blue-100">
+                            {proj.inputs.category}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1 line-clamp-1">
+                          {proj.inputs.projectDescription}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="text-xs text-slate-400">
+                          {new Date(proj.updatedAt).toLocaleDateString()}
+                        </span>
+                        <span className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-navy-900 hover:border-blue-400">
+                          Open Brief
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // CREATE NEW BRIEF FORM VIEW
+    // =========================================================================
+    function CreateBriefView({ initialInputs = null, onGenerateComplete, onCancel }) {
+      const [formData, setFormData] = useState(
+        initialInputs || {
+          projectName: '',
+          category: CATEGORIES[0],
+          timeline: TIMELINES[1],
+          projectDescription: '',
+          objectives: '',
+          targetAudience: '',
+          requiredFeatures: '',
+          functionalRequirements: '',
+          nonFunctionalRequirements: '',
+          techStack: '',
+          additionalInfo: ''
+        }
+      );
+
+      const [errors, setErrors] = useState({});
+      const [isGenerating, setIsGenerating] = useState(false);
+
+      const handleChange = (field, value) => {
+        setFormData((prev) => ({ ...prev, [field]: value }));
+        if (errors[field]) {
+          setErrors((prev) => ({ ...prev, [field]: '' }));
+        }
+      };
+
+      const validate = () => {
+        const nextErrors = {};
+        if (!formData.projectName.trim()) {
+          nextErrors.projectName = 'Project Name is required.';
+        }
+        if (formData.projectDescription.trim().length < 15) {
+          nextErrors.projectDescription = 'Please provide a clear Project Description (at least 15 characters).';
+        }
+        setErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!validate()) return;
+
+        setIsGenerating(true);
+        setTimeout(() => {
+          const generatedBrief = generateStructuredBriefFromInputs(formData);
+          setIsGenerating(false);
+          onGenerateComplete(formData, generatedBrief);
+        }, 950);
+      };
+
+      const fillSampleIdea = () => {
+        setFormData({
+          projectName: 'SkillBridge Mentorship & Portfolio Tracker',
+          category: 'SaaS Platform',
+          timeline: '1 - 2 Months',
+          projectDescription: 'A web platform connecting junior developers with senior industry mentors for structured 4-week portfolio code reviews and career milestone tracking.',
+          objectives: 'Enable 1-on-1 mentor matching, track weekly portfolio tasks, and collect structured rubric feedback on GitHub repositories.',
+          targetAudience: 'Bootcamp graduates, computer science students, and volunteer senior software engineers.',
+          requiredFeatures: 'Mentor discovery directory, session booking calendar, GitHub repo review checklist, and progress milestone tracker.',
+          functionalRequirements: 'Mentees can request mentorship slots; mentors can approve bookings and submit rubric evaluations.',
+          nonFunctionalRequirements: 'Responsive mobile-first UI, secure JWT authentication, and 99.9% uptime.',
+          techStack: 'React, Tailwind CSS, Python FastAPI, SQLite',
+          additionalInfo: ''
+        });
+        setErrors({});
+      };
+
+      return (
+        <div className="max-w-4xl mx-auto animate-fade-in">
+          {/* Header & Demo Mode Notice */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h1 className="text-2xl font-extrabold text-navy-900">Create New Project Brief</h1>
+              <p className="text-sm text-slate-500 mt-1">
+                Provide your project details below. Unspecified optional fields will be strictly marked as <span className="font-semibold text-navy-900">&ldquo;Not Provided&rdquo;</span>.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={fillSampleIdea}
+              className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition self-start cursor-pointer"
+            >
+              Fill Sample Requirements
+            </button>
+          </div>
+
+          {/* Transparent Demo Mode Banner */}
+          <div className="mb-6 p-4 rounded-2xl bg-blue-50/90 border border-blue-200 flex items-start gap-3">
+            <span className="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold uppercase tracking-wider shrink-0 mt-0.5">
+              Demo Mode
+            </span>
+            <p className="text-xs sm:text-sm text-navy-900 leading-relaxed">
+              <strong className="font-semibold">Simulated AI Synthesis Engine Active:</strong> Running in client-side prototype mode without a live external LLM API key. Your inputs are deterministically structured into all 10 brief sections without fabricating missing facts.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6" noValidate>
+            {/* Row 1: Project Name, Category, Timeline */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+              <div className="md:col-span-6">
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Project Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.projectName}
+                  onChange={(e) => handleChange('projectName', e.target.value)}
+                  placeholder="e.g., MediTrack Clinic Appointment Portal"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 transition ${
+                    errors.projectName ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                  }`}
+                />
+                {errors.projectName && <p className="text-xs text-red-600 mt-1">{errors.projectName}</p>}
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Category
+                </label>
+                <select
+                  value={formData.category}
+                  onChange={(e) => handleChange('category', e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Expected Timeline
+                </label>
+                <select
+                  value={formData.timeline}
+                  onChange={(e) => handleChange('timeline', e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                >
+                  {TIMELINES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Row 2: Project Description */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                Project Description &amp; Core Concept <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                rows="3"
+                value={formData.projectDescription}
+                onChange={(e) => handleChange('projectDescription', e.target.value)}
+                placeholder="Describe what you are building, the problem it solves, and the core workflow..."
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 transition ${
+                  errors.projectDescription ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+                }`}
+              />
+              {errors.projectDescription && <p className="text-xs text-red-600 mt-1">{errors.projectDescription}</p>}
+            </div>
+
+            {/* Row 3: Objectives & Target Audience */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Project Objectives
+                </label>
+                <textarea
+                  rows="3"
+                  value={formData.objectives}
+                  onChange={(e) => handleChange('objectives', e.target.value)}
+                  placeholder="Key business, academic, or user goals (separate multiple items with new lines or semicolons)..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Target Audience
+                </label>
+                <textarea
+                  rows="3"
+                  value={formData.targetAudience}
+                  onChange={(e) => handleChange('targetAudience', e.target.value)}
+                  placeholder="Who are the primary end users, customers, or stakeholders?"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+            </div>
+
+            {/* Row 4: Required Features */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                Required Features
+              </label>
+              <textarea
+                rows="3"
+                value={formData.requiredFeatures}
+                onChange={(e) => handleChange('requiredFeatures', e.target.value)}
+                placeholder="List key modules or user-facing features (e.g., User dashboard, PDF export, Search & filtering)..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+
+            {/* Row 5: Functional & Non-Functional Requirements */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Functional Requirements
+                </label>
+                <textarea
+                  rows="3"
+                  value={formData.functionalRequirements}
+                  onChange={(e) => handleChange('functionalRequirements', e.target.value)}
+                  placeholder="Specific system behaviors, user roles, or data workflows..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Non-Functional Requirements
+                </label>
+                <textarea
+                  rows="3"
+                  value={formData.nonFunctionalRequirements}
+                  onChange={(e) => handleChange('nonFunctionalRequirements', e.target.value)}
+                  placeholder="Performance targets, security standards, accessibility, or uptime needs..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+            </div>
+
+            {/* Row 6: Preferred Technology Stack & Additional Info */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Preferred Technology Stack
+                </label>
+                <input
+                  type="text"
+                  value={formData.techStack}
+                  onChange={(e) => handleChange('techStack', e.target.value)}
+                  placeholder="e.g., React, Tailwind CSS, Python FastAPI, SQLite"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">
+                  Additional Information
+                </label>
+                <input
+                  type="text"
+                  value={formData.additionalInfo}
+                  onChange={(e) => handleChange('additionalInfo', e.target.value)}
+                  placeholder="Any compliance notes, third-party integrations, or constraints..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+            </div>
+
+            {/* Form Actions */}
+            <div className="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
+              {onCancel && (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={isGenerating}
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold text-sm shadow-md shadow-blue-600/20 flex items-center justify-center gap-2.5 transition cursor-pointer"
+              >
+                {isGenerating ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span>Structuring Project Brief...</span>
+                  </>
+                ) : (
+                  <>
+                    <Icons.Sparkles />
+                    <span>Generate Project Brief</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // GENERATED BRIEF DOCUMENT STUDIO VIEW
+    // =========================================================================
+    const BRIEF_SECTIONS = [
+      { key: 'projectOverview', num: '01', title: 'Project Overview' },
+      { key: 'problemStatement', num: '02', title: 'Problem Statement' },
+      { key: 'projectObjectives', num: '03', title: 'Project Objectives' },
+      { key: 'targetAudience', num: '04', title: 'Target Audience' },
+      { key: 'projectScope', num: '05', title: 'Project Scope' },
+      { key: 'functionalRequirements', num: '06', title: 'Functional Requirements' },
+      { key: 'nonFunctionalRequirements', num: '07', title: 'Non-Functional Requirements' },
+      { key: 'mainFeatures', num: '08', title: 'Main Features' },
+      { key: 'suggestedTechStack', num: '09', title: 'Suggested Technology Stack' },
+      { key: 'expectedOutcomes', num: '10', title: 'Expected Outcomes' }
+    ];
+
+    function BriefDocumentView({ project, user, onSaveProject, onBack, onShowToast }) {
+      const [briefData, setBriefData] = useState(project.brief);
+      const [projectTitle, setProjectTitle] = useState(project.inputs.projectName);
+      const [isEditing, setIsEditing] = useState(false);
+      const [isRegenerating, setIsRegenerating] = useState(false);
+
+      useEffect(() => {
+        setBriefData(project.brief);
+        setProjectTitle(project.inputs.projectName);
+        setIsEditing(false);
+      }, [project]);
+
+      const handleFieldChange = (key, value) => {
+        setBriefData((prev) => ({ ...prev, [key]: value }));
+      };
+
+      const handleSave = () => {
+        const updatedProject = {
+          ...project,
+          updatedAt: new Date().toISOString(),
+          inputs: {
+            ...project.inputs,
+            projectName: projectTitle.trim() || project.inputs.projectName
+          },
+          brief: briefData
+        };
+        onSaveProject(updatedProject);
+        setIsEditing(false);
+      };
+
+      const handleRegenerate = () => {
+        setIsRegenerating(true);
+        setTimeout(() => {
+          const freshBrief = generateStructuredBriefFromInputs(project.inputs);
+          setBriefData(freshBrief);
+          setIsRegenerating(false);
+          onShowToast('Project brief regenerated from original requirements.', 'info');
+        }, 750);
+      };
+
+      const handleCopyToClipboard = () => {
+        const lines = [
+          `PROJECT BRIEF: ${projectTitle.toUpperCase()}`,
+          `Category: ${project.inputs.category} | Timeline: ${project.inputs.timeline}`,
+          `Prepared by: ${user.name} (${user.organization || 'BriefReady'})`,
+          `Date: ${new Date().toLocaleDateString()}`,
+          `------------------------------------------------------------`,
+          ...BRIEF_SECTIONS.map(
+            (s) => `\n${s.num}. ${s.title.toUpperCase()}\n${briefData[s.key] || 'Not Provided'}`
+          )
+        ];
+        const fullText = lines.join('\n');
+
+        // Fallback compatible copy command for iFrames
+        const textarea = document.createElement('textarea');
+        textarea.value = fullText;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          onShowToast('Formatted project brief copied to clipboard!', 'success');
+        } catch (err) {
+          onShowToast('Unable to copy automatically. Please select text manually.', 'error');
+        }
+        document.body.removeChild(textarea);
+      };
+
+      const handleDownloadPDF = () => {
+        onShowToast('Opening print/PDF export dialog...', 'info');
+        setTimeout(() => {
+          window.print();
+        }, 250);
+      };
+
+      return (
+        <div className="max-w-4xl mx-auto space-y-5 animate-fade-in">
+          {/* Action Toolbar (Hidden in PDF Print) */}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+            <button
+              onClick={onBack}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-navy-900 hover:bg-slate-100 transition cursor-pointer"
+            >
+              ← Back
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setIsEditing(!isEditing)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition cursor-pointer ${
+                  isEditing
+                    ? 'bg-amber-50 border-amber-300 text-amber-800'
+                    : 'bg-white border-slate-300 text-navy-900 hover:bg-slate-50'
+                }`}
+              >
+                <Icons.Edit />
+                <span>{isEditing ? 'Done Editing' : 'Edit Brief'}</span>
+              </button>
+
+              <button
+                onClick={handleRegenerate}
+                disabled={isRegenerating}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-navy-900 hover:bg-slate-50 flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Icons.Refresh />
+                <span>{isRegenerating ? 'Regenerating...' : 'Regenerate'}</span>
+              </button>
+
+              <button
+                onClick={handleCopyToClipboard}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-navy-900 hover:bg-slate-50 flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Icons.Copy />
+                <span>Copy</span>
+              </button>
+
+              <button
+                onClick={handleDownloadPDF}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-navy-900 hover:bg-navy-850 text-white flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Icons.Download />
+                <span>Download PDF</span>
+              </button>
+
+              <button
+                onClick={handleSave}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Icons.Check />
+                <span>Save Project</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Executive Document Sheet */}
+          <div
+            id="printable-brief-document"
+            className="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden"
+          >
+            {/* Document Top Header */}
+            <div className="bg-gradient-to-r from-navy-900 to-navy-850 text-white px-6 sm:px-10 py-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300 text-xs font-bold uppercase tracking-wider border border-blue-400/30">
+                    Project Specification Brief
+                  </span>
+                  <span className="px-2.5 py-1 rounded-md bg-white/10 text-slate-200 text-xs font-medium">
+                    {project.inputs.category}
+                  </span>
+                </div>
+                <span className="text-xs text-slate-300">
+                  Generated via BriefReady • {new Date(project.updatedAt).toLocaleDateString()}
+                </span>
+              </div>
+
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={projectTitle}
+                  onChange={(e) => setProjectTitle(e.target.value)}
+                  className="mt-4 w-full bg-white/10 border border-white/30 rounded-xl px-3.5 py-2 text-2xl sm:text-3xl font-extrabold text-white focus:outline-none focus:border-blue-400"
+                />
+              ) : (
+                <h1 className="text-2xl sm:text-3xl font-extrabold mt-4 tracking-tight">
+                  {projectTitle}
+                </h1>
+              )}
+
+              <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap gap-x-8 gap-y-2 text-xs text-slate-300">
+                <div>
+                  <span className="text-slate-400">Prepared By:</span>{' '}
+                  <strong className="text-white">{user.name}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400">Target Timeline:</span>{' '}
+                  <strong className="text-white">{project.inputs.timeline}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400">Document Status:</span>{' '}
+                  <strong className="text-blue-300">{isEditing ? 'Editing Draft' : 'Finalized Brief'}</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Document 10 Structured Sections */}
+            <div className="p-6 sm:p-10 space-y-7">
+              {BRIEF_SECTIONS.map((sec) => {
+                const content = briefData[sec.key] || 'Not Provided';
+                const isNotProvided = content.trim() === 'Not Provided';
+
+                return (
+                  <section key={sec.key} className="border-b border-slate-100 pb-6 last:border-b-0 last:pb-0">
+                    <div className="flex items-center gap-2.5 mb-2.5">
+                      <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-100">
+                        {sec.num}
+                      </span>
+                      <h2 className="text-base sm:text-lg font-bold text-navy-900">{sec.title}</h2>
+                    </div>
+
+                    {isEditing ? (
+                      <textarea
+                        rows={Math.max(2, content.split('\n').length + 1)}
+                        value={content}
+                        onChange={(e) => handleFieldChange(sec.key, e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 bg-blue-50/20 text-sm text-navy-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-200"
+                      />
+                    ) : isNotProvided ? (
+                      <div className="inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-slate-500">
+                        Not Provided
+                      </div>
+                    ) : (
+                      <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line pl-0 sm:pl-9">
+                        {content}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // MY PROJECTS REPOSITORY VIEW
+    // =========================================================================
+    function MyProjectsView({ projects, onOpenProject, onEditRequirements, onDeleteProject, onCreateNew }) {
+      const [searchQuery, setSearchQuery] = useState('');
+      const [selectedCategory, setSelectedCategory] = useState('All');
+      const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+      const filteredProjects = useMemo(() => {
+        return projects
+          .filter((p) => {
+            const matchesCategory = selectedCategory === 'All' || p.inputs.category === selectedCategory;
+            const q = searchQuery.trim().toLowerCase();
+            const matchesSearch =
+              !q ||
+              p.inputs.projectName.toLowerCase().includes(q) ||
+              p.inputs.projectDescription.toLowerCase().includes(q) ||
+              (p.inputs.techStack && p.inputs.techStack.toLowerCase().includes(q));
+            return matchesCategory && matchesSearch;
+          })
+          .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+      }, [projects, searchQuery, selectedCategory]);
+
+      return (
+        <div className="space-y-6 animate-fade-in">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-extrabold text-navy-900">My Projects</h1>
+              <p className="text-sm text-slate-500 mt-1">
+                Manage, search, edit, and export all your saved project briefs.
+              </p>
+            </div>
+            <button
+              onClick={onCreateNew}
+              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm flex items-center gap-2 self-start cursor-pointer"
+            >
+              <Icons.PlusCircle />
+              <span>New Brief</span>
+            </button>
+          </div>
+
+          {/* Search & Category Filter Bar */}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                <Icons.Search />
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search projects by title, description, or tech stack..."
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-medium text-navy-900 focus:outline-none focus:border-blue-500"
+            >
+              <option value="All">All Categories ({projects.length})</option>
+              {CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Projects Grid or Empty State */}
+          {filteredProjects.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+                <Icons.Folder />
+              </div>
+              <h3 className="text-lg font-bold text-navy-900">No matching project briefs found</h3>
+              <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+                {projects.length === 0
+                  ? 'You have not saved any project briefs yet. Start by generating your first brief.'
+                  : 'Try adjusting your search keywords or resetting the category filter.'}
+              </p>
+              <div className="mt-5 flex justify-center gap-3">
+                {(searchQuery || selectedCategory !== 'All') && (
+                  <button
+                    onClick={() => { setSearchQuery(''); setSelectedCategory('All'); }}
+                    className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-navy-900 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Clear Filters
+                  </button>
+                )}
+                <button
+                  onClick={onCreateNew}
+                  className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+                >
+                  Create New Brief
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-5">
+              {filteredProjects.map((proj) => (
+                <div
+                  key={proj.id}
+                  className="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition p-6 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-100">
+                        {proj.inputs.category}
+                      </span>
+                      <span className="text-xs text-slate-400">
+                        Updated {new Date(proj.updatedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+
+                    <h3
+                      onClick={() => onOpenProject(proj)}
+                      className="text-lg font-bold text-navy-900 mt-3 hover:text-blue-600 cursor-pointer transition"
+                    >
+                      {proj.inputs.projectName}
+                    </h3>
+
+                    <p className="text-xs sm:text-sm text-slate-600 mt-2 line-clamp-2 leading-relaxed">
+                      {proj.inputs.projectDescription}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-medium text-slate-500">
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100">
+                        Timeline: {proj.inputs.timeline}
+                      </span>
+                      {proj.inputs.techStack && (
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 truncate max-w-[200px]">
+                          Stack: {proj.inputs.techStack}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Card Footer Actions */}
+                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <button
+                      onClick={() => onOpenProject(proj)}
+                      className="px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-850 text-white text-xs font-semibold transition cursor-pointer"
+                    >
+                      Open Brief
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => onEditRequirements(proj)}
+                        className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1 transition cursor-pointer"
+                        title="Edit Requirements"
+                      >
+                        <Icons.Edit />
+                        <span>Edit Inputs</span>
+                      </button>
+
+                      {confirmDeleteId === proj.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => {
+                              onDeleteProject(proj.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="px-2.5 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold hover:bg-red-700 cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeleteId(proj.id)}
+                          className="p-2 rounded-xl border border-slate-200 hover:border-red-200 hover:bg-red-50 text-slate-500 hover:text-red-600 transition cursor-pointer"
+                          title="Delete Project"
+                        >
+                          <Icons.Trash />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // PROFILE & ACCOUNT SETTINGS VIEW
+    // =========================================================================
+    function ProfileView({ user, onUpdateUser, onShowToast }) {
+      const [name, setName] = useState(user.name || '');
+      const [email, setEmail] = useState(user.email || '');
+      const [role, setRole] = useState(user.role || '');
+      const [organization, setOrganization] = useState(user.organization || '');
+
+      const [newPassword, setNewPassword] = useState('');
+      const [confirmPassword, setConfirmPassword] = useState('');
+      const [showPass, setShowPass] = useState(false);
+
+      const handleProfileSave = (e) => {
+        e.preventDefault();
+        if (name.trim().length < 2) {
+          onShowToast('Name must be at least 2 characters.', 'error');
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+          onShowToast('Please provide a valid email address.', 'error');
+          return;
+        }
+        onUpdateUser({
+          ...user,
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          role: role.trim() || 'Project Creator',
+          organization: organization.trim() || 'Personal Workspace'
+        });
+        onShowToast('Profile information updated successfully.', 'success');
+      };
+
+      const handlePasswordUpdate = (e) => {
+        e.preventDefault();
+        if (newPassword.length < 6) {
+          onShowToast('New password must be at least 6 characters.', 'error');
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          onShowToast('Passwords do not match.', 'error');
+          return;
+        }
+        onUpdateUser({ ...user, password: newPassword });
+        setNewPassword('');
+        setConfirmPassword('');
+        onShowToast('Account password updated.', 'success');
+      };
+
+      return (
+        <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
+          <div>
+            <h1 className="text-2xl font-extrabold text-navy-900">Profile &amp; Account</h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Manage your personal details displayed on generated project briefs.
+            </p>
+          </div>
+
+          {/* Profile Header Card */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-navy-900 text-white font-display font-extrabold text-2xl flex items-center justify-center shrink-0">
+              {user.name.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-navy-900">{user.name}</h2>
+              <p className="text-xs text-slate-500">{user.email}</p>
+              <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-100">
+                {user.role || 'Workspace Member'}
+              </span>
+            </div>
+          </div>
+
+          {/* Personal Information Form */}
+          <form onSubmit={handleProfileSave} className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-sm space-y-5">
+            <h3 className="text-base font-bold text-navy-900 border-b border-slate-100 pb-3">Personal Information</h3>
+
+            <div className="grid sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">Full Name</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">Email Address</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">Role / Title</label>
+                <input
+                  type="text"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  placeholder="e.g., Freelance Developer, Student, PM"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">Organization / University</label>
+                <input
+                  type="text"
+                  value={organization}
+                  onChange={(e) => setOrganization(e.target.value)}
+                  placeholder="e.g., Northstar Studio"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+              >
+                Save Profile Changes
+              </button>
+            </div>
+          </form>
+
+          {/* Password Security Form */}
+          <form onSubmit={handlePasswordUpdate} className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-sm space-y-5">
+            <h3 className="text-base font-bold text-navy-900 border-b border-slate-100 pb-3">Security &amp; Password</h3>
+
+            <div className="grid sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">New Password</label>
+                <div className="relative">
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass(!showPass)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showPass ? <Icons.EyeOff /> : <Icons.Eye />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-navy-900 mb-1.5">Confirm New Password</label>
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-850 text-white font-semibold text-sm transition cursor-pointer"
+              >
+                Update Password
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // MAIN APPLICATION SHELL (STATE & ROUTING)
+    // =========================================================================
+    function App() {
+      const [currentUser, setCurrentUser] = useState(() => {
+        try {
+          return JSON.parse(localStorage.getItem('briefready_session'));
+        } catch {
+          return null;
+        }
+      });
+
+      const [authModalMode, setAuthModalMode] = useState(null); // 'login' | 'signup' | null
+      const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'create' | 'projects' | 'profile' | 'document'
+      const [sidebarOpen, setSidebarOpen] = useState(false);
+      const [toast, setToast] = useState(null);
+
+      // Projects State (persisted per user in localStorage)
+      const [projects, setProjects] = useState([]);
+      const [activeProject, setActiveProject] = useState(null);
+      const [editingInputsProject, setEditingInputsProject] = useState(null);
+
+      const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+      };
+
+      useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(null), 3600);
+        return () => clearTimeout(timer);
+      }, [toast]);
+
+      // Load user projects when authenticated
+      useEffect(() => {
+        if (!currentUser) {
+          setProjects([]);
+          return;
+        }
+        const storageKey = `briefready_projects_${currentUser.id}`;
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          setProjects(JSON.parse(saved));
+        } else {
+          // Seed initial sample briefs on first login
+          localStorage.setItem(storageKey, JSON.stringify(SAMPLE_PROJECTS));
+          setProjects(SAMPLE_PROJECTS);
+        }
+      }, [currentUser]);
+
+      const persistProjects = (nextProjects) => {
+        setProjects(nextProjects);
+        if (currentUser) {
+          localStorage.setItem(`briefready_projects_${currentUser.id}`, JSON.stringify(nextProjects));
+        }
+      };
+
+      const handleAuthSuccess = (user) => {
+        setCurrentUser(user);
+        localStorage.setItem('briefready_session', JSON.stringify(user));
+        setAuthModalMode(null);
+        setActiveTab('dashboard');
+        showToast(`Welcome to BriefReady, ${user.name}!`, 'success');
+      };
+
+      const handleLogout = () => {
+        setCurrentUser(null);
+        localStorage.removeItem('briefready_session');
+        setActiveProject(null);
+        setActiveTab('dashboard');
+        showToast('You have been logged out.', 'info');
+      };
+
+      const handleUpdateUser = (updatedUser) => {
+        setCurrentUser(updatedUser);
+        localStorage.setItem('briefready_session', JSON.stringify(updatedUser));
+        const allUsers = JSON.parse(localStorage.getItem('briefready_users') || '[]');
+        const nextUsers = allUsers.map((u) => (u.id === updatedUser.id ? updatedUser : u));
+        localStorage.setItem('briefready_users', JSON.stringify(nextUsers));
+      };
+
+      const handleGenerateComplete = (inputs, generatedBrief) => {
+        const now = new Date().toISOString();
+        const projectObj = {
+          id: editingInputsProject ? editingInputsProject.id : 'proj-' + Date.now(),
+          createdAt: editingInputsProject ? editingInputsProject.createdAt : now,
+          updatedAt: now,
+          inputs,
+          brief: generatedBrief
+        };
+
+        // Automatically persist newly generated or updated project
+        const exists = projects.some((p) => p.id === projectObj.id);
+        const nextProjects = exists
+          ? projects.map((p) => (p.id === projectObj.id ? projectObj : p))
+          : [projectObj, ...projects];
+
+        persistProjects(nextProjects);
+        setEditingInputsProject(null);
+        setActiveProject(projectObj);
+        setActiveTab('document');
+        showToast('Project brief generated and saved to My Projects!', 'success');
+      };
+
+      const handleSaveProjectFromDoc = (updatedProject) => {
+        const exists = projects.some((p) => p.id === updatedProject.id);
+        const nextProjects = exists
+          ? projects.map((p) => (p.id === updatedProject.id ? updatedProject : p))
+          : [updatedProject, ...projects];
+        persistProjects(nextProjects);
+        setActiveProject(updatedProject);
+        showToast('Project brief changes saved!', 'success');
+      };
+
+      const handleDeleteProject = (projectId) => {
+        const nextProjects = projects.filter((p) => p.id !== projectId);
+        persistProjects(nextProjects);
+        if (activeProject && activeProject.id === projectId) {
+          setActiveProject(null);
+          setActiveTab('projects');
+        }
+        showToast('Project deleted from your workspace.', 'info');
+      };
+
+      // Unauthenticated Landing Page View
+      if (!currentUser) {
+        return (
+          <>
+            <LandingPage onOpenAuth={(mode) => setAuthModalMode(mode)} />
+            {authModalMode && (
+              <AuthModal
+                mode={authModalMode}
+                onClose={() => setAuthModalMode(null)}
+                onSwitchMode={(m) => setAuthModalMode(m)}
+                onAuthSuccess={handleAuthSuccess}
+              />
+            )}
+            <Toast toast={toast} onDismiss={() => setToast(null)} />
+          </>
+        );
+      }
+
+      // Strictly restricted navigation items as requested
+      const NAV_ITEMS = [
+        { id: 'dashboard', label: 'Dashboard', icon: Icons.Dashboard },
+        { id: 'create', label: 'Create New Brief', icon: Icons.PlusCircle },
+        { id: 'projects', label: 'My Projects', icon: Icons.Folder },
+        { id: 'profile', label: 'Profile', icon: Icons.User }
+      ];
+
+      return (
+        <div className="min-h-screen bg-slate-50 flex">
+          {/* Mobile Sidebar Backdrop */}
+          {sidebarOpen && (
+            <div
+              onClick={() => setSidebarOpen(false)}
+              className="fixed inset-0 z-30 bg-navy-950/50 backdrop-blur-xs lg:hidden no-print"
+            />
+          )}
+
+          {/* Left Sidebar Navigation */}
+          <aside
+            className={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-navy-900 text-white flex flex-col justify-between transition-transform duration-200 ease-out no-print ${
+              sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+            }`}
+          >
+            <div>
+              {/* Brand Header */}
+              <div className="h-16 px-6 flex items-center justify-between border-b border-slate-800">
+                <BrandLogo darkText={false} />
+                <button
+                  onClick={() => setSidebarOpen(false)}
+                  className="lg:hidden text-slate-400 hover:text-white p-1"
+                >
+                  <Icons.Close />
+                </button>
+              </div>
+
+              {/* Navigation Links */}
+              <nav className="p-4 space-y-1.5 mt-2">
+                {NAV_ITEMS.map((item) => {
+                  const IconComponent = item.icon;
+                  const isActive =
+                    activeTab === item.id ||
+                    (activeTab === 'document' && item.id === 'projects');
+
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        if (item.id === 'create') setEditingInputsProject(null);
+                        setActiveTab(item.id);
+                        setSidebarOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                        isActive
+                          ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
+                          : 'text-slate-300 hover:bg-navy-850 hover:text-white'
+                      }`}
+                    >
+                      <IconComponent />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Bottom User Card & Logout */}
+            <div className="p-4 border-t border-slate-800 space-y-3">
+              <div className="px-3 py-2.5 rounded-xl bg-navy-850 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-blue-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                  {currentUser.name.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white truncate">{currentUser.name}</div>
+                  <div className="text-[11px] text-slate-400 truncate">{currentUser.email}</div>
+                </div>
+              </div>
+
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-red-500/15 transition cursor-pointer"
+              >
+                <Icons.Logout />
+                <span>Log Out</span>
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Content Area */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* Top Mobile/Context Header */}
+            <header className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20 no-print">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setSidebarOpen(true)}
+                  className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+                  aria-label="Open Menu"
+                >
+                  <Icons.Menu />
+                </button>
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 hidden sm:inline">
+                  BriefReady Workspace
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold">
+                  Prototype v1.0
+                </span>
+                <button
+                  onClick={() => {
+                    setEditingInputsProject(null);
+                    setActiveTab('create');
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                  + New Brief
+                </button>
+              </div>
+            </header>
+
+            {/* Main Viewport */}
+            <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+              {activeTab === 'dashboard' && (
+                <DashboardView
+                  user={currentUser}
+                  projects={projects}
+                  onNavigate={(tab) => {
+                    if (tab === 'create') setEditingInputsProject(null);
+                    setActiveTab(tab);
+                  }}
+                  onOpenProject={(proj) => {
+                    setActiveProject(proj);
+                    setActiveTab('document');
+                  }}
+                />
+              )}
+
+              {activeTab === 'create' && (
+                <CreateBriefView
+                  initialInputs={editingInputsProject ? editingInputsProject.inputs : null}
+                  onGenerateComplete={handleGenerateComplete}
+                  onCancel={editingInputsProject ? () => setActiveTab('projects') : null}
+                />
+              )}
+
+              {activeTab === 'document' && activeProject && (
+                <BriefDocumentView
+                  project={activeProject}
+                  user={currentUser}
+                  onSaveProject={handleSaveProjectFromDoc}
+                  onBack={() => setActiveTab('projects')}
+                  onShowToast={showToast}
+                />
+              )}
+
+              {activeTab === 'projects' && (
+                <MyProjectsView
+                  projects={projects}
+                  onOpenProject={(proj) => {
+                    setActiveProject(proj);
+                    setActiveTab('document');
+                  }}
+                  onEditRequirements={(proj) => {
+                    setEditingInputsProject(proj);
+                    setActiveTab('create');
+                  }}
+                  onDeleteProject={handleDeleteProject}
+                  onCreateNew={() => {
+                    setEditingInputsProject(null);
+                    setActiveTab('create');
+                  }}
+                />
+              )}
+
+              {activeTab === 'profile' && (
+                <ProfileView
+                  user={currentUser}
+                  onUpdateUser={handleUpdateUser}
+                  onShowToast={showToast}
+                />
+              )}
+            </main>
+          </div>
+
+          <Toast toast={toast} onDismiss={() => setToast(null)} />
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
